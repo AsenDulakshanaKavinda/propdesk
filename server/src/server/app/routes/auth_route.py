@@ -3,18 +3,18 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from server.app.schemas.schema import LoginRequest, RegisterRequest
 # from server.auth_service.rbac.rbac import require_role
-from server.core.dependencies import CurrentUser, get_auth_repo, get_current_user
+from server.core.dependencies import CurrentUser, get_auth_repo, get_current_user, require_permission
 from server.service.access_token import create_access_token
 from server.service.password import check_password
 from server.store.repos.auth_repo import AuthRepository, UserNotFoundError
+
+from server.core.permissions import Perm
 
 auth_route = APIRouter()
 
 @auth_route.get("/")
 async def get_auth_root():
     return {"message": "welcome to auth route"}
-
-
 
 
 @auth_route.post("/create-register-request")
@@ -80,6 +80,9 @@ async def login(
 @auth_route.get("/me")
 async def get_current_user_profile(current_user: CurrentUser = Depends(get_current_user)):
     """ Standard authenticated route returning user profile details. """
+    print("-----------------------")
+    print(current_user.permissions)
+    print("-----------------------")
     return {
         "user_id": current_user.user_id,
         "name": current_user.name,
@@ -92,7 +95,7 @@ async def get_current_user_profile(current_user: CurrentUser = Depends(get_curre
     }
 
 
-# @auth_route.get("/admin/dashboard")
-# async def admin_dashboard(current_user: CurrentUser = Depends(require_role("admin"))):
-#     """Admin-only protected route."""
- #    return {"message": f"Welcome to the admin dashboard, {current_user.name}"}
+@auth_route.get("/admin/dashboard")
+async def admin_dashboard(current_user: CurrentUser = Depends(require_permission(Perm.USER_MANAGE))):
+    """Admin-only protected route."""
+    return {"message": f"Welcome to the admin dashboard, {current_user.name}"}

@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from server.core.settings import get_settings
+db_url = get_settings().secrets.async_db_url
 
 class DatabaseConn:
     _instance: DatabaseConn | None = None
@@ -66,7 +68,7 @@ class DatabaseConn:
 @asynccontextmanager
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     """Async context manager for safely managing database sessions."""
-    db = await DatabaseConn.get_instance()
+    db = await DatabaseConn.get_instance(db_url)
     session = db.get_session()
     try:
         yield session
