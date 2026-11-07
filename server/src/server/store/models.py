@@ -90,6 +90,15 @@ class MaintenanceLogs(Base):
     repair_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     cost: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     status: Mapped[str] = mapped_column(Text, nullable=False, default="completed")  # 'completed', 'pending'
+    created_at: Mapped[datetime] = mapped_column(
+            DateTime(timezone=True), server_default=func.now(), nullable=False
+        )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
 
     # Relationships
     tenant: Mapped["Tenants"] = relationship(back_populates="maintenance_logs")
