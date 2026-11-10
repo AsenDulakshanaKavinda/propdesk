@@ -3,9 +3,10 @@
 
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from server.store.models import Contractors as ContractorModel
-from sqlalchemy.ext.asyncio import AsyncSession
+
 
 class ContractorNotFoundError(Exception):
     ...

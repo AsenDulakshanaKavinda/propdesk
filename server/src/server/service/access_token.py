@@ -1,5 +1,7 @@
 from datetime import UTC, datetime, timedelta
+
 import jwt
+
 from server.core.settings import get_settings
 
 settings = get_settings()

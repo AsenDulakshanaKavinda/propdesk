@@ -2,13 +2,18 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
 from server.app.schemas.schema import LoginRequest, RegisterRequest
-# from server.auth_service.rbac.rbac import require_role
-from server.core.dependencies import CurrentUser, get_auth_repo, get_current_user, require_permission
+
+
+from server.core.dependencies import (
+    CurrentUser,
+    get_auth_repo,
+    get_current_user,
+    require_permission,
+)
+from server.core.permissions import Perm
 from server.service.access_token import create_access_token
 from server.service.password import check_password
 from server.store.repos.auth_repo import AuthRepository, UserNotFoundError
-
-from server.core.permissions import Perm
 
 auth_route = APIRouter()
 

@@ -65,7 +65,7 @@ export default function WorkOrderDetail() {
             </div>
             <div className="mt-4 flex gap-2">
               <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message…" />
-              <Button icon={Send} onClick={send}>Send reply</Button>
+              <Button icon={Send} onClick={send}>Send</Button>
             </div>
           </Card>
         </div>

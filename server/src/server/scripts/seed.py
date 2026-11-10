@@ -9,14 +9,15 @@ from the project root:
 Requires: pip install bcrypt
 """
 import asyncio
+import random
 import sys
 from datetime import UTC, datetime, timedelta
 from itertools import product
-import random
 
 import bcrypt
 from sqlalchemy import delete, func, select
 
+from server.core.settings import get_settings
 from server.store.conn import get_db_session
 from server.store.models import (  # <- adjust to wherever your models live
     Contractors,
@@ -26,7 +27,7 @@ from server.store.models import (  # <- adjust to wherever your models live
     Users,
     WorkOrders,
 )
-from server.core.settings import get_settings
+
 settings = get_settings()
 
 

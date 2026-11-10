@@ -1,8 +1,13 @@
-from server.app.schemas.schema import RegisterRequest, RegisterRequestDisposition, LoginRequest, CreateUser
+from server.app.schemas.schema import (
+    CreateUser,
+    LoginRequest,
+    RegisterRequest,
+    RegisterRequestDisposition,
+)
 
 __all__  = [
-    "RegisterRequest", 
-    "RegisterRequestDisposition", 
-    "LoginRequest", 
     "CreateUser",
+    "LoginRequest",
+    "RegisterRequest",
+    "RegisterRequestDisposition",
 ]

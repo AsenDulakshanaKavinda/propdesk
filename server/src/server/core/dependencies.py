@@ -3,14 +3,13 @@ from collections.abc import AsyncGenerator
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from server.core.settings import get_settings
+from server.store.conn import get_db_session
 from server.store.repos.admin_repo import AdminRepository
 from server.store.repos.auth_repo import AuthRepository, UserNotFoundError
-from server.store.conn import get_db_session
 from server.store.repos.user_repo import UserRepository
 
 settings = get_settings()

@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from server.app.routes.admin_route import admin_route
 from server.app.routes.auth_route import auth_route
-from server.core.settings import Settings, get_settings
+from server.core.settings import get_settings
 from server.store.conn import DatabaseConn
-from fastapi.middleware.cors import CORSMiddleware
 
 
 @asynccontextmanager

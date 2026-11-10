@@ -4,7 +4,6 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
 from server.app.schemas.schema import RegisterRequest
 from server.service import create_hashed_password
 from server.store.models import RegisterRequests as RegisterRequestsModel

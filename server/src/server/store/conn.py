@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from server.core.settings import get_settings
+
 db_url = get_settings().secrets.async_db_url
 
 class DatabaseConn:
