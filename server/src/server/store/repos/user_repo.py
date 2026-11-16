@@ -13,7 +13,8 @@ class CreateUser(BaseModel):
     hashed_password: str
     role: str
     status: str
-    region: str
+    property: str
+    unit: str
 
 
 class UserRepository:
@@ -27,6 +28,15 @@ class UserRepository:
         user_data = payload.model_dump()
         user_data["user_id"] = str(uuid4())
         user_data["status"] = "active"
+
+        if payload.role == "admin":
+            user_data["permission"] = "ticket:read,workorder:manage,dispatch:approve,invoice:approve,user:manage"
+        elif payload.role == "manager":
+            user_data["permission"] = "ticket:read,workorder:manage,dispatch:approve"
+        elif payload.role == "tenant":
+            user_data["permission"] = "ticket:create,ticket:read"
+        else:
+            user_data["permission"] = "default"
 
         new_user = UsersModel(**user_data)
 

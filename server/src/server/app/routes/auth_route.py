@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+
 from sqlalchemy.exc import SQLAlchemyError
 
 from server.app.schemas.schema import LoginRequest, RegisterRequest
@@ -9,11 +10,14 @@ from server.core.dependencies import (
     get_auth_repo,
     get_current_user,
     require_permission,
+
 )
 from server.core.permissions import Perm
 from server.service.access_token import create_access_token
 from server.service.password import check_password
 from server.store.repos.auth_repo import AuthRepository, UserNotFoundError
+
+    
 
 auth_route = APIRouter()
 
@@ -85,9 +89,6 @@ async def login(
 @auth_route.get("/me")
 async def get_current_user_profile(current_user: CurrentUser = Depends(get_current_user)):
     """ Standard authenticated route returning user profile details. """
-    print("-----------------------")
-    print(current_user.permissions)
-    print("-----------------------")
     return {
         "user_id": current_user.user_id,
         "name": current_user.name,

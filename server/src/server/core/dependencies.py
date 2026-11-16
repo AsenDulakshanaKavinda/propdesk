@@ -6,10 +6,12 @@ from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from server.app.schemas.schema import CurrentUser
 from server.core.settings import get_settings
 from server.store.conn import get_db_session
 from server.store.repos.admin_repo import AdminRepository
 from server.store.repos.auth_repo import AuthRepository, UserNotFoundError
+from server.store.repos.tickets_logs_repo import TicketsRepository
 from server.store.repos.user_repo import UserRepository
 
 settings = get_settings()
@@ -35,6 +37,10 @@ async def get_user_repo(db: AsyncSession = Depends(get_db)) -> UserRepository:
     """get an user repository"""
     return UserRepository(db)
 
+async def get_tickets_repo(db: AsyncSession = Depends(get_db)) -> TicketsRepository:
+    """get an tickets repository"""
+    return TicketsRepository(db)
+
 
 oauth2_schema = OAuth2PasswordBearer(tokenUrl="/auth/v1/login")
 
@@ -42,15 +48,6 @@ SECRET_KEY = settings.secrets.secret_key
 ALGORITHM = settings.secrets.algorithm
 
 
-class CurrentUser(BaseModel):
-    user_id: str
-    name: str
-    email: str
-    status: str
-    role: str
-    property: str | None = None
-    unit: str | None = None
-    permissions: str | None = None
 
 
 async def get_current_user(

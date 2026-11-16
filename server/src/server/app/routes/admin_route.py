@@ -2,10 +2,10 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from server.app.schemas import CreateUser, RegisterRequestDisposition
+from server.app.schemas import RegisterRequestDisposition
 from server.core.dependencies import get_admin_repo, get_user_repo
 from server.store.repos.admin_repo import AdminRepository, RegisterRequestsNotFoundError
-from server.store.repos.user_repo import UserRepository
+from server.store.repos.user_repo import CreateUser, UserRepository
 
 admin_route = APIRouter()
 

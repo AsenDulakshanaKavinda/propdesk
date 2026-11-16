@@ -1,12 +1,30 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Building2, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
+import { api } from '../lib/api.js'
 
 const tabs = [
   { to: '/app', label: 'Report an issue', end: true },
   { to: '/app/tickets', label: 'Active tickets' },
   { to: '/app/account', label: 'Account' },
 ]
+
+const submit = async () => {
+  if (!description.trim()) return setError('Add a description so we can send the right person.')
+  setError(''); setLoading(true)
+  try {
+    const res = await api('/user/v1/tickets', {
+      method: 'POST',
+      body: { category: category.toLowerCase(), urgency: urgency.toLowerCase(), description },
+    })
+    setCreated(res.data)   // { order_id, status, created_at }
+    setDone(true)
+  } catch (err) {
+    setError(err.message)
+  } finally {
+    setLoading(false)
+  }
+}
 
 export default function UserLayout() {
   const { logout } = useAuth()

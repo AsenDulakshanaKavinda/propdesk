@@ -10,16 +10,16 @@ class RegisterRequestDisposition(BaseModel):
     permission: Literal["admin", "tenant"]
 
 
-class CreateUser(BaseModel):
+class CurrentUser(BaseModel):
+    user_id: str
     name: str
     email: str
-    hashed_password: str
-    role: str
     status: str
-    property: str
-    unit: str
-    permission: str
-
+    role: str
+    property: str | None = None
+    unit: str | None = None
+    permissions: str | None = None
+    
 class LoginRequest(BaseModel):
     email: str
     password: str
