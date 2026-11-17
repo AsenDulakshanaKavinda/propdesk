@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from fastapi import Depends
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +19,19 @@ class TicketCreate(BaseModel):
     category: Literal["plumbing", "hvac", "electrical"]
     urgency: Literal["standard", "urgent"] = "standard"
     issue_description: str = Field(min_length=5, max_length=2000)
+
+from typing import Literal, Optional
+from pydantic import BaseModel
+
+
+class TicketUpdate(BaseModel):
+    ticket_id: str
+    repair_date: Optional[str] = None
+    status: Literal["Triage", "Awaiting approval", "Dispatched", "Completed"]
+    contractor_name: Optional[str] = None
+    visit_window: Optional[str] = None
+
+
 
 
 class TicketsRepository:
@@ -39,7 +52,7 @@ class TicketsRepository:
         ticket["user_id"] = current_user.user_id
         ticket["unit_number"] = current_user.unit
         ticket["property_name"] = current_user.property
-        ticket["status"] = "Awaiting approval"
+        ticket["status"] = "Triage"
 
         new_ticket = TicketsLogsModel(**ticket)
 
@@ -92,5 +105,28 @@ class TicketsRepository:
             raise RuntimeError(
                 f"Database error occurred while fetching ticket: {e!s}"
             ) from e
+
+    async def disposition_ticket_log(
+        self,
+        payload: TicketUpdate,
+        current_user: CurrentUser,
+    ) -> TicketsLogsModel:
+        try:
+            result = await self.db.execute(
+                update(TicketsLogsModel)
+                .where(TicketsLogsModel.ticket_id == payload.ticket_id)
+                .values(
+                    status=payload.status, 
+                    contractor_name=payload.contractor_name, 
+                    repair_date=payload.repair_date, 
+                    visit_window=payload.visit_window
+                )
+            )
+            return result
+        except SQLAlchemyError as e:
+            raise RuntimeError(
+                f"Database error occurred while updating ticket: {e!s}"
+            ) from e
+
 
 

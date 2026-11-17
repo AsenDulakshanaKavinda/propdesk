@@ -87,3 +87,9 @@ class AdminRepository:
         # If the ID doesn't exist, this will naturally raise RegisterRequestsNotFoundError
         # via your get_register_request_by_id method, which handles the 404 cleanly.
         return await self.get_register_request_by_id(payload.request_id)
+
+
+
+
+
+

@@ -15,6 +15,7 @@ import ReportIssue from './pages/user/ReportIssue.jsx'
 import MyTickets from './pages/user/MyTickets.jsx'
 import Account from './pages/user/Account.jsx'
 
+
 function Home() {
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="properties" element={<Properties />} />
           <Route path="contractors" element={<Contractors />} />
           <Route path="reports" element={<Reports />} />
+          
         </Route>
       </Route>
 

@@ -8,6 +8,7 @@ const nav = [
   { to: '/admin/properties', label: 'Properties', icon: Building2 },
   { to: '/admin/contractors', label: 'Contractors', icon: HardHat },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
+  
 ]
 
 export default function AdminLayout() {

@@ -13,6 +13,7 @@ from server.store.repos.admin_repo import AdminRepository
 from server.store.repos.auth_repo import AuthRepository, UserNotFoundError
 from server.store.repos.tickets_logs_repo import TicketsRepository
 from server.store.repos.user_repo import UserRepository
+from server.store.repos.work_orders_repo import WorkOrdersRepository
 
 settings = get_settings()
 
@@ -34,12 +35,16 @@ async def get_admin_repo(db: AsyncSession = Depends(get_db)) -> AdminRepository:
 
 
 async def get_user_repo(db: AsyncSession = Depends(get_db)) -> UserRepository:
-    """get an user repository"""
+    """get user repository"""
     return UserRepository(db)
 
 async def get_tickets_repo(db: AsyncSession = Depends(get_db)) -> TicketsRepository:
-    """get an tickets repository"""
+    """get  tickets repository"""
     return TicketsRepository(db)
+
+async def get_word_order_repo(db: AsyncSession = Depends(get_db)) -> WorkOrdersRepository:
+    """get work order repository """
+    return WorkOrdersRepository(db)
 
 
 oauth2_schema = OAuth2PasswordBearer(tokenUrl="/auth/v1/login")

@@ -67,3 +67,30 @@ class WorkOrdersRepository:
             raise RuntimeError(f"Database error occurred: {e!s}") from e
 
         return new_request
+
+    async def get_all_work_orders(self) -> list[WorkOrderModel]:
+        try:
+            result = await self.db.execute(
+                select(WorkOrderModel)
+                .order_by(WorkOrderModel.created_at.desc())
+            )
+            return list(result.scalars().all())
+        except SQLAlchemyError as e:
+            await self.db.rollback()
+            raise RuntimeError(f"Database error occurred: {e!s}") from e
+
+
+    async def filter_work_orders(self, approval_status: str) -> list[WorkOrderModel]:
+        try:
+            result = await self.db.execute(
+                select(WorkOrderModel)
+                .order_by(WorkOrderModel.created_at.desc())
+                .where(WorkOrderModel.approval_status ==  approval_status)
+            )
+            return list(result.scalars().all())
+        except SQLAlchemyError as e:
+            await self.db.rollback()
+            raise RuntimeError(f"Database error occurred: {e!s}") from e
+    
+    
+
