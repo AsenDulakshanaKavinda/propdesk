@@ -39,6 +39,7 @@ class TicketsRepository:
         ticket["user_id"] = current_user.user_id
         ticket["unit_number"] = current_user.unit
         ticket["property_name"] = current_user.property
+        ticket["status"] = "Awaiting approval"
 
         new_ticket = TicketsLogsModel(**ticket)
 
@@ -76,19 +77,20 @@ class TicketsRepository:
 
         return ticket
 
-
     async def get_all_tickets(
-        self, unit_number: str, limit: int
+        self,
+        current_user: CurrentUser,
     ) -> list[TicketsLogsModel]:
         try:
             result = await self.db.execute(
                 select(TicketsLogsModel)
-                .where(TicketsLogsModel.unit_number == unit_number)
+                .where(TicketsLogsModel.user_id == current_user.user_id)
                 .order_by(TicketsLogsModel.created_at.desc())
-                .limit(limit)
             )
             return list(result.scalars().all())
         except SQLAlchemyError as e:
             raise RuntimeError(
                 f"Database error occurred while fetching ticket: {e!s}"
             ) from e
+
+

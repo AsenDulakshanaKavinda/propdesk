@@ -26,16 +26,15 @@ async def create_ticket(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@tenant_route.get("/active-tickets")
-async def active_ticket():
-    return {
-            "message": "active-tickets"
-        }
-
-
-@tenant_route.post("/account-update")
-async def account_update():
-    return {
-            "message": "account-update"
-        }
+@tenant_route.get("/my-tickets")
+async def active_ticket(
+    current_user: CurrentUser = Depends(get_current_user),
+    ticket_repo: TicketsRepository = Depends(get_tickets_repo),
+):
+    try:
+        result = await ticket_repo.get_all_tickets(current_user)
+        return {"data": result}
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
 
