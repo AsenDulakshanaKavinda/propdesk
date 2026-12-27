@@ -1,7 +1,10 @@
 
-from server.store.models import TicketsLogs
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from database.models.ticket import TicketsLogs
 
 
 
@@ -11,7 +14,10 @@ class TicketRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create(self, ticket: TicketsLogs) -> TicketsLogs:
+    async def create(
+        self,
+        ticket: TicketsLogs,
+    ) -> TicketsLogs:
         self.db.add(ticket)
 
         await self.db.flush()
@@ -21,12 +27,16 @@ class TicketRepository:
 
     async def get_all(self) -> list[TicketsLogs]:
         result = await self.db.execute(
-            select(TicketsLogs).order_by(TicketsLogs.created_at.desc())
+            select(TicketsLogs)
+            .order_by(TicketsLogs.created_at.desc())
         )
 
         return list(result.scalars().all())
 
-    async def get_by_id(self, ticket_id: str) -> TicketsLogs | None:
+    async def get_by_id(
+        self,
+        ticket_id: uuid.UUID,
+    ) -> TicketsLogs | None:
         result = await self.db.execute(
             select(TicketsLogs).where(
                 TicketsLogs.ticket_id == ticket_id
@@ -35,10 +45,25 @@ class TicketRepository:
 
         return result.scalar_one_or_none()
 
-    async def get_by_user_id(self, user_id: str) -> list[TicketsLogs]:
+    async def get_by_user_id(
+        self,
+        user_id: uuid.UUID,
+    ) -> list[TicketsLogs]:
         result = await self.db.execute(
             select(TicketsLogs)
             .where(TicketsLogs.user_id == user_id)
+            .order_by(TicketsLogs.created_at.desc())
+        )
+
+        return list(result.scalars().all())
+
+    async def get_by_tenant_id(
+        self,
+        tenant_id: uuid.UUID,
+    ) -> list[TicketsLogs]:
+        result = await self.db.execute(
+            select(TicketsLogs)
+            .where(TicketsLogs.tenant_id == tenant_id)
             .order_by(TicketsLogs.created_at.desc())
         )
 

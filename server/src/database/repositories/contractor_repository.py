@@ -1,14 +1,23 @@
 
-from server.store.models import Contractors
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from database.models.contractor import Contractors
+
+
+
 
 class ContractorRepository:
 
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create(self, contractor: Contractors) -> Contractors:
+    async def create(
+        self,
+        contractor: Contractors,
+    ) -> Contractors:
         self.db.add(contractor)
 
         await self.db.flush()
@@ -18,12 +27,16 @@ class ContractorRepository:
 
     async def get_all(self) -> list[Contractors]:
         result = await self.db.execute(
-            select(Contractors).order_by(Contractors.vendor_name)
+            select(Contractors)
+            .order_by(Contractors.vendor_name.asc())
         )
 
         return list(result.scalars().all())
 
-    async def get_by_id(self, contractor_id: str) -> Contractors | None:
+    async def get_by_id(
+        self,
+        contractor_id: uuid.UUID,
+    ) -> Contractors | None:
         result = await self.db.execute(
             select(Contractors).where(
                 Contractors.contractor_id == contractor_id
