@@ -43,8 +43,9 @@ response** (pages read the payload from `res.data`).
 | 6 | POST | `/admin/v1/work-orders/{order_id}/approve` | `src/pages/admin/Overview.jsx:34` | Yes (admin) |
 | 7 | POST | `/tenant/v1/report-issue` | `src/pages/user/ReportIssue.jsx:26` | Yes (tenant) |
 | 8 | GET | `/tenant/v1/my-tickets` | `src/pages/user/MyTickets.jsx:12` | Yes (tenant) |
-| 9 | GET | `/admin/v1/register-request/all-register-request` | `src/pages/admin/AccessRequests.jsx:16` | Yes (admin) |
+| 9 | GET | `/admin/v1/register-requests` | `src/pages/admin/AccessRequests.jsx:16` | Yes (admin) |
 | 10 | PATCH | `/admin/v1/register-request/disposition` | `src/pages/admin/AccessRequests.jsx:51` | Yes (admin) |
+| 11 | GET | `/admin/v1/contractors` | `src/pages/admin/Contractors.jsx:8` | Yes (admin) |
 
 Sign-out is **client-side only** — `logout()` in `AuthContext.jsx` just deletes the token from
 `localStorage`; there is no logout request.
@@ -439,11 +440,13 @@ backend should return `{ "data": { "order_id": ticket_id } }` or the page should
 
 ---
 
-### 3.9 GET `/admin/v1/register-request/all-register-request` — access-request list
+### 3.9 GET `/admin/v1/register-requests` — access-request list
 
 - **File:** `src/pages/admin/AccessRequests.jsx:16` via `useApi` (admin page "Access requests",
   route `/admin/access-requests`).
-- **Auth:** Bearer token (admin).
+- **Auth:** Bearer token with an admin-role user (non-admin → 403, no/invalid token → 401).
+- **Backend:** `GET /admin/v1/register-requests` in `server/src/server/routers/admin.py`, backed by
+  `RegisterRequestRepository.get_all()`.
 - **Purpose:** list resident registration requests so an admin can approve or reject pending ones.
 
 **Request data:** none. Filtering by status (Pending / Approved / Rejected / All) and sorting
@@ -521,6 +524,46 @@ newest-first is done client-side from the returned array.
 
 ---
 
+### 3.11 GET `/admin/v1/contractors` — contractor directory
+
+- **File:** `src/pages/admin/Contractors.jsx:8` via `useApi` (admin page "Contractors", route
+  `/admin/contractors`).
+- **Auth:** Bearer token.
+- **Backend:** `GET /admin/v1/contractors` in `server/src/server/routers/admin.py`, backed by
+  `ContractorRepository.get_all()` (sorted by `vendor_name`).
+
+**Request data:** none.
+
+**Expected response** (200)
+
+```json
+{
+  "data": [
+    {
+      "contractor_id": "c0a8012e-...",
+      "vendor_name": "FlowFix Plumbing",
+      "trade": "plumbing",
+      "rating": 4.9,
+      "contact_email": "ops@flowfix.example",
+      "is_active": true
+    }
+  ]
+}
+```
+
+| Field | Used for |
+| --- | --- |
+| `contractor_id` | React key |
+| `vendor_name` | card title |
+| `trade` | trade line (capitalized via CSS) |
+| `rating` | "★ 4.9" (one decimal) |
+| `contact_email` | contact line |
+| `is_active` | Active (emerald) / Inactive (zinc) badge |
+
+Loading, error, and empty states are handled in the page.
+
+---
+
 ## 4. Pages that do NOT call the API (mock data)
 
 These pages render from `src/data/mock.js` and make no network requests. If you are wiring up
@@ -531,7 +574,6 @@ new endpoints, these are the candidates:
 | Admin → Work orders list | `src/pages/admin/WorkOrders.jsx` | `workOrders` mock |
 | Admin → Work order detail + approve/override/chat | `src/pages/admin/WorkOrderDetail.jsx` | `workOrders`, `contractors` mock; local state only |
 | Admin → Properties | `src/pages/admin/Properties.jsx` | `properties` mock |
-| Admin → Contractors | `src/pages/admin/Contractors.jsx` | `contractors` mock |
 | Admin → Reports | `src/pages/admin/Reports.jsx` | `weekly`, `spend` mock |
 | Tenant → Account | `src/pages/user/Account.jsx` | local state only (Save does nothing persistent) |
 

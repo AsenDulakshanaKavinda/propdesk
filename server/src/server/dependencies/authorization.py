@@ -1,9 +1,7 @@
 from fastapi import Depends, HTTPException, status
 
-from server.database.models.user import Users
+from server.database.models.models import Users
 from server.dependencies.authentication import get_current_user
-
-
 
 
 def require_roles(*allowed_roles: str):

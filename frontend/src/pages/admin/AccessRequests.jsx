@@ -13,8 +13,8 @@ const STATUS_TONE = { pending: 'amber', approved: 'emerald', rejected: 'rose' }
 const STATUS_LABEL = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' }
 
 export default function AccessRequests() {
-  // GET /admin/v1/register-request/all-register-request
-  const { data: res, loading, error, reload } = useApi('/admin/v1/register-request/all-register-request')
+  // GET /admin/v1/register-requests
+  const { data: res, loading, error, reload } = useApi('/admin/v1/register-requests')
   const [tab, setTab] = useState('Pending')
 
   const requests = useMemo(() => {
