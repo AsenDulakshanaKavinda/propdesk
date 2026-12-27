@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Building2, ClipboardList, HardHat, LayoutGrid, LogOut, BarChart3, Search, Bell } from 'lucide-react'
+import { Building2, ClipboardList, HardHat, LayoutGrid, LogOut, BarChart3, Search, Bell, UserCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const nav = [
@@ -8,7 +8,7 @@ const nav = [
   { to: '/admin/properties', label: 'Properties', icon: Building2 },
   { to: '/admin/contractors', label: 'Contractors', icon: HardHat },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
-  
+  { to: '/admin/access-requests', label: 'Access requests', icon: UserCheck },
 ]
 
 export default function AdminLayout() {

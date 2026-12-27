@@ -11,6 +11,7 @@ import WorkOrderDetail from './pages/admin/WorkOrderDetail.jsx'
 import Properties from './pages/admin/Properties.jsx'
 import Contractors from './pages/admin/Contractors.jsx'
 import Reports from './pages/admin/Reports.jsx'
+import AccessRequests from './pages/admin/AccessRequests.jsx'
 import ReportIssue from './pages/user/ReportIssue.jsx'
 import MyTickets from './pages/user/MyTickets.jsx'
 import Account from './pages/user/Account.jsx'
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="properties" element={<Properties />} />
           <Route path="contractors" element={<Contractors />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="access-requests" element={<AccessRequests />} />
           
         </Route>
       </Route>
