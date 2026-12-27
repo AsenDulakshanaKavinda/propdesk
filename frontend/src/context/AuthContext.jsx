@@ -18,8 +18,10 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     const data = await api('/auth/v1/login', { method: 'POST', body: { email, password } })
     localStorage.setItem('token', data.access_token)
-    setUser(data.user)
-    return data.user
+    // Prefer the user returned by /login; fall back to /me if the API omits it.
+    const user = data.user ?? (await api('/auth/v1/me'))
+    setUser(user)
+    return user
   }
 
   const logout = () => {

@@ -22,7 +22,7 @@ export default function ReportIssue() {
     setError('')
     setLoading(true)
     try {
-      // api() adds the /api prefix; the Vite proxy forwards it to http://localhost:8000
+      // api() adds the /api prefix; the Vite proxy forwards it to http://localhost:8050
       const res = await api('/tenant/v1/report-issue', {
         method: 'POST',
         body: {

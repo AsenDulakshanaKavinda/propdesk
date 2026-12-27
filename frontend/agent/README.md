@@ -18,7 +18,7 @@ const BASE = import.meta.env.VITE_API_URL ?? '/api'
 
 | Detail | Behaviour |
 | --- | --- |
-| Base URL | `VITE_API_URL` from `frontend/.env` = `http://localhost:8000`. If unset, falls back to `/api` (Vite proxy in `vite.config.js` rewrites `/api` → `http://localhost:8000`). **With the current `.env`, requests go straight to `http://localhost:8000` and the `/api` prefix is NOT added.** |
+| Base URL | `VITE_API_URL` from `frontend/.env` = `http://localhost:8050`. If unset, falls back to `/api` (Vite proxy in `vite.config.js` rewrites `/api` → `http://localhost:8050`). **With the current `.env`, requests go straight to `http://localhost:8050` and the `/api` prefix is NOT added.** |
 | Headers | Always `Content-Type: application/json`. If `localStorage.token` exists, also sends `Authorization: Bearer <token>`. |
 | Body | The `body` option is JSON-stringified automatically. |
 | 204 | Returns `null`. |

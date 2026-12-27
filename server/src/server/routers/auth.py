@@ -1,13 +1,14 @@
 from server.config.settings import settings
 
 
-from server.database.models.models import RegisterRequests, UserStatus
+from server.database.models.models import RegisterRequests, Users, UserStatus
 from server.database.repositories.register_request_repository import RegisterRequestRepository
 from server.database.repositories.user_repository import UserRepository
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from server.dependencies.authentication import get_current_user
 from server.dependencies.repositories import get_db
-from server.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
+from server.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -63,7 +64,30 @@ async def login(
         access_token=access_token,
         token_type="bearer",
         expires_in=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        user=_user_response(user),
     )
+
+
+def _user_response(user: Users) -> UserResponse:
+    return UserResponse(
+        user_id=user.user_id,
+        name=user.name,
+        email=user.email,
+        role=getattr(user.role, "value", user.role),
+        property=user.property_name,
+        unit=user.unit_number,
+    )
+
+
+@router.get(
+    "/me",
+    response_model=UserResponse,
+)
+async def me(
+    current_user: Users = Depends(get_current_user),
+):
+    return _user_response(current_user)
+
 
 @router.post(
     "/create-register-request",
