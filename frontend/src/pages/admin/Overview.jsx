@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Sparkles, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Card, StatCard, PageHeader } from '../../components/ui/Card.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import Button from '../../components/ui/Button.jsx'
@@ -14,11 +14,11 @@ const pad = (n) => (n == null ? '—' : String(n).padStart(2, '0'))
 export default function Overview() {
   // GET /admin/v1/overview/stats
   const stats = useApi('/admin/v1/overview/stats')
-  // GET /admin/v1/work-orders?approval_status=pending_approval
-  const queue = useApi('/admin/v1/work-orders?approval_status=pending_approval')
+  // GET /admin/v1/work-orders (filtered to pending_approval client-side)
+  const queue = useApi('/admin/v1/work-orders')
 
   const s = stats.data?.data ?? {}
-  const orders = queue.data?.data ?? []
+  const orders = (queue.data?.data ?? []).filter((w) => w.approval_status === 'pending_approval')
 
   const [confirm, setConfirm] = useState(null)
   const [approving, setApproving] = useState(false)
@@ -30,8 +30,11 @@ export default function Overview() {
     setApproving(true)
     setApproveError('')
     try {
-      // POST /admin/v1/work-orders/{order_id}/approve  (no body)
-      await api(`/admin/v1/work-orders/${confirm.order_id}/approve`, { method: 'POST' })
+      // POST /admin/v1/work-orders/{order_id}/decision
+      await api(`/admin/v1/work-orders/${confirm.order_id}/decision`, {
+        method: 'POST',
+        body: { decision: 'approved' },
+      })
       closeModal()
       queue.reload() // refetch instead of editing local state, so the UI matches the database
       stats.reload()
@@ -54,7 +57,7 @@ export default function Overview() {
         <StatCard label="Pending approvals" value={stats.loading ? '…' : pad(s.pending_approvals)} note="Need attention today" tone="text-amber-700" />
         <StatCard label="Active dispatches" value={stats.loading ? '…' : s.active_dispatches ?? '—'} note="Currently dispatched" />
         <StatCard label="Avg resolution time" value={s.avg_resolution_hours != null ? `${s.avg_resolution_hours}h` : '—'} note="Last 30 days" tone="text-emerald-700" />
-        <StatCard label="SLA breaches" value={pad(s.sla_breaches)} note="Require escalation" tone="text-rose-600" />
+        <StatCard label="SLA breaches" value={s.sla_breaches != null ? pad(s.sla_breaches) : '—'} note="Require escalation" tone="text-rose-600" />
       </div>
 
       <h2 className="mb-1 mt-8 text-base font-semibold">Approval queue</h2>
@@ -72,8 +75,8 @@ export default function Overview() {
           <Card key={w.order_id}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs text-zinc-500">
-                {w.created_by === 'ai' && <Badge tone="indigo">AI draft</Badge>}
-                {w.order_id}{w.category && <> / {w.category}</>}
+                <Badge tone="indigo">AI draft</Badge>
+                {String(w.order_id).slice(0, 8)}
               </div>
               <span className="text-xl font-semibold">{money(w.estimated_cost)}</span>
             </div>
@@ -81,21 +84,16 @@ export default function Overview() {
             <Link to={`/admin/work-orders/${w.order_id}`} className="mt-3 block text-base font-semibold hover:text-indigo-600">
               {w.issue_description}
             </Link>
-            <p className="text-sm text-zinc-500">Unit {w.unit_number}</p>
-
-            {w.ai_rationale && (
-              <p className="mt-3 flex items-start gap-2 rounded-lg bg-indigo-50 p-3 text-xs text-indigo-700">
-                <Sparkles size={14} className="mt-0.5 shrink-0" /> {w.ai_rationale}
-              </p>
-            )}
+            <p className="text-sm text-zinc-500">Ticket {w.ticket_id ? String(w.ticket_id).slice(0, 8) : '—'}</p>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-medium">{w.contractor_name ?? 'No contractor assigned'}</p>
-                {w.contractor_rating != null && <p className="text-xs text-zinc-500">★ {w.contractor_rating}</p>}
+                <p className="text-sm font-medium">
+                  {w.contractor_id ? `Contractor ${String(w.contractor_id).slice(0, 8)}` : 'No contractor assigned'}
+                </p>
               </div>
               <div className="flex gap-2">
-                <Link to={`/admin/work-orders/${w.order_id}`}><Button variant="secondary">Reject & override</Button></Link>
+                <Link to={`/admin/work-orders/${w.order_id}`}><Button variant="secondary">Review</Button></Link>
                 <Button onClick={() => setConfirm(w)} disabled={!w.contractor_id}>Approve dispatch</Button>
               </div>
             </div>
@@ -106,7 +104,7 @@ export default function Overview() {
       <Modal open={!!confirm} title="Approve this dispatch?" onClose={closeModal}>
         <p className="text-sm text-zinc-600">The contractor and the tenant will be notified with the visit details.</p>
         <p className="mt-3 text-sm font-medium">
-          {confirm?.order_id} · {confirm?.contractor_name} · {money(confirm?.estimated_cost)}
+          {String(confirm?.order_id ?? '').slice(0, 8)} · {money(confirm?.estimated_cost)}
         </p>
         {approveError && <p className="mt-3 text-sm text-rose-600" role="alert">{approveError}</p>}
         <div className="mt-5 flex justify-end gap-2">

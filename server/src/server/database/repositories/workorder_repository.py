@@ -4,11 +4,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from server.database.models.models import WorkOrders
-
-
-
-
+from server.database.models.models import WorkOrders, WorkOrderStatus
 
 
 class WorkOrderRepository:
@@ -74,3 +70,24 @@ class WorkOrderRepository:
         )
 
         return list(result.scalars().all())
+
+    async def get_all(self) -> list[WorkOrders]:
+        result = await self.db.execute(
+            select(WorkOrders).order_by(WorkOrders.created_at.desc())
+        )
+
+        return list(result.scalars().all())
+
+    async def set_approval_status(
+        self,
+        work_order: WorkOrders,
+        approval_status: WorkOrderStatus,
+        approval_note: str | None = None,
+    ) -> WorkOrders:
+        work_order.approval_status = approval_status
+        work_order.approval_note = approval_note
+
+        await self.db.flush()
+        await self.db.refresh(work_order)
+
+        return work_order

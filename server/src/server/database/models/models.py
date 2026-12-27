@@ -5,16 +5,18 @@ from decimal import Decimal
 from enum import Enum
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
     ForeignKey,
     Index,
-    JSON,
     Numeric,
     Text,
     UniqueConstraint,
-    Enum as SQLEnum,
     func,
+)
+from sqlalchemy import (
+    Enum as SQLEnum,
 )
 from sqlalchemy.orm import (
     DeclarativeBase,
@@ -23,8 +25,6 @@ from sqlalchemy.orm import (
     relationship,
 )
 from sqlalchemy.types import Uuid
-
-
 
 # BASE
 
@@ -502,6 +502,16 @@ class WorkOrders(Base, TimestampMixin):
         ),
         nullable=False,
         default=WorkOrderStatus.PENDING_APPROVAL,
+    )
+
+    approval_note: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    agent_thread_id: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
     )
 
     # Relationships

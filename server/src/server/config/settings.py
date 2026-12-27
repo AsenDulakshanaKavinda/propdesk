@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     JWT_ISSUER: str = "auth-service"
 
+    AGENT_MODEL: str = "groq:openai/gpt-oss-20b"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore",

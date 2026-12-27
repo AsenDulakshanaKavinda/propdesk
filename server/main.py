@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from server.config import settings
 from server.routers.admin import router as admin_router
 from server.routers.auth import router as auth_router
+from server.routers.user import router as user_router
 from dotenv import load_dotenv
 
 
@@ -46,4 +47,5 @@ async def health():
 
 app.include_router(router=auth_router, prefix="/auth/v1")
 app.include_router(router=admin_router, prefix="/admin/v1")
+app.include_router(router=user_router, prefix="/user/v1")
 

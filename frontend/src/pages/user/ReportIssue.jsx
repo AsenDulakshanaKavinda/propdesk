@@ -10,7 +10,7 @@ const categories = ['Plumbing', 'HVAC', 'Electrical']
 
 export default function ReportIssue() {
   const [category, setCategory] = useState('Plumbing')
-  const [urgency, setUrgency] = useState('Standard')
+  const [urgency, setUrgency] = useState('Medium')
   const [issue_description, setDescription] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -22,8 +22,8 @@ export default function ReportIssue() {
     setError('')
     setLoading(true)
     try {
-      // api() adds the /api prefix; the Vite proxy forwards it to http://localhost:8050
-      const res = await api('/tenant/v1/report-issue', {
+      // POST /user/v1/tickets
+      const res = await api('/user/v1/tickets', {
         method: 'POST',
         body: {
           category: category.toLowerCase(),
@@ -47,7 +47,7 @@ export default function ReportIssue() {
         <h2 className="mt-3 text-xl font-semibold">Request received.</h2>
         <p className="mt-1 text-sm text-zinc-500">
           Your property team has your request
-          {created?.order_id && <> (<b>{created.order_id}</b>)</>}. We’ll send an update once it’s reviewed.
+          {created?.ticket_id && <> (<b>{String(created.ticket_id).slice(0, 8).toUpperCase()}</b>)</>}. We’ll send an update once it’s reviewed.
         </p>
         <Link to="/app/tickets"><Button className="mt-5 w-full">Track this request</Button></Link>
       </Card>
@@ -76,8 +76,8 @@ export default function ReportIssue() {
         </div>
 
         <p className="mb-1.5 text-sm font-medium">Urgency</p>
-        <div className="mb-1 grid grid-cols-2 rounded-lg bg-slate-100 p-1">
-          {['Standard', 'Urgent'].map((u) => (
+        <div className="mb-1 grid grid-cols-4 rounded-lg bg-slate-100 p-1">
+          {['Low', 'Medium', 'High', 'Emergency'].map((u) => (
             <button
               key={u}
               type="button"

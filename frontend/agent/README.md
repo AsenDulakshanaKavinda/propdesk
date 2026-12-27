@@ -38,14 +38,19 @@ response** (pages read the payload from `res.data`).
 | 1 | POST | `/auth/v1/login` | `src/context/AuthContext.jsx:19` | No |
 | 2 | GET | `/auth/v1/me` | `src/context/AuthContext.jsx:12` | Yes (Bearer) |
 | 3 | POST | `/auth/v1/create-register-request` | `src/pages/auth/Register.jsx:29` | No |
-| 4 | GET | `/admin/v1/overview/stats` | `src/pages/admin/Overview.jsx:16` | Yes (admin) |
-| 5 | GET | `/admin/v1/work-orders?approval_status=pending_approval` | `src/pages/admin/Overview.jsx:18` | Yes (admin) |
-| 6 | POST | `/admin/v1/work-orders/{order_id}/approve` | `src/pages/admin/Overview.jsx:34` | Yes (admin) |
-| 7 | POST | `/tenant/v1/report-issue` | `src/pages/user/ReportIssue.jsx:26` | Yes (tenant) |
-| 8 | GET | `/tenant/v1/my-tickets` | `src/pages/user/MyTickets.jsx:12` | Yes (tenant) |
+| 4 | GET | `/admin/v1/overview/stats` | `src/pages/admin/Overview.jsx:16` | No (backend has no guard) |
+| 5 | GET | `/admin/v1/work-orders` | `src/pages/admin/Overview.jsx:18` | No (backend has no guard) |
+| 6 | POST | `/admin/v1/work-orders/{order_id}/decision` | `src/pages/admin/Overview.jsx:34` | Yes (admin/manager) |
+| 7 | POST | `/user/v1/tickets` | `src/pages/user/ReportIssue.jsx:26` | Yes (resident) |
+| 8 | GET | `/user/v1/tickets` | `src/pages/user/MyTickets.jsx:14` | Yes (resident) |
 | 9 | GET | `/admin/v1/register-requests` | `src/pages/admin/AccessRequests.jsx:16` | Yes (admin) |
 | 10 | PATCH | `/admin/v1/register-request/disposition` | `src/pages/admin/AccessRequests.jsx:51` | Yes (admin) |
 | 11 | GET | `/admin/v1/contractors` | `src/pages/admin/Contractors.jsx:8` | Yes (admin) |
+| 12 | GET | `/admin/v1/work-orders` | `src/pages/admin/WorkOrders.jsx:34` | Yes (admin) |
+| 13 | POST | `/admin/v1/work-orders/{order_id}/decision` | `src/pages/admin/WorkOrders.jsx:51` | Yes (admin/manager) |
+| 14 | GET | `/admin/v1/work-orders/{order_id}` | `src/pages/admin/WorkOrderDetail.jsx:35` | No (backend has no guard) |
+| 15 | GET | `/admin/v1/contractors` | `src/pages/admin/WorkOrderDetail.jsx:37` | Yes (admin) |
+| 16 | POST | `/admin/v1/work-orders/{order_id}/decision` | `src/pages/admin/WorkOrderDetail.jsx:52` | Yes (admin/manager) |
 
 Sign-out is **client-side only** — `logout()` in `AuthContext.jsx` just deletes the token from
 `localStorage`; there is no logout request.
@@ -218,175 +223,147 @@ Actual backend shape for reference:
 
 **Notes**
 
-- Backend currently returns hard-coded stub values from
-  `server/src/server/app/routes/admin_route.py` (`/overview/stats`).
+- Backend computes these from the database in `GET /admin/v1/overview/stats`
+  (`server/src/server/routers/admin.py`): pending approvals = work orders in
+  `pending_approval`, active dispatches = work orders in `dispatched`,
+  avg resolution hours = mean of ticket `created_at` → `repair_date` (null when none),
+  sla breaches = 0 (no SLA tracking yet).
 - If the request fails, the page shows "Couldn't load stats: <error>".
 - `stats.reload()` is called after approving a work order.
 
 ---
 
-### 3.5 GET `/admin/v1/work-orders?approval_status=pending_approval` — approval queue
+### 3.5 GET `/admin/v1/work-orders` — pending approval queue
 
-- **File:** `src/pages/admin/Overview.jsx:18` via `useApi`.
-- **Auth:** Bearer token.
-- **Purpose:** load the work orders that are waiting for admin approval and show them as cards.
+- **File:** `src/pages/admin/Overview.jsx:18` via `useApi('/admin/v1/work-orders')`.
+- **Auth:** Bearer token (backend list endpoint has no role guard).
+- **Purpose:** load work orders and show the ones with `approval_status = "pending_approval"`
+  as cards. The filter is applied client-side because the backend returns all work orders.
 
-**Query parameters**
+**Response** (200) is the standard work order list (`{ data: [WorkOrderResponse] }`).
 
-| Name | Value | Notes |
-| --- | --- | --- |
-| `approval_status` | `pending_approval` | Sent by the frontend; **backend currently ignores it** and returns all work orders. |
-
-**Expected response** (200)
-
-```json
-{
-  "data": [
-    {
-      "order_id": "WO-1042",
-      "created_by": "ai",
-      "category": "plumbing",
-      "estimated_cost": 680,
-      "issue_description": "Kitchen sink leak worsening",
-      "unit_number": "4B",
-      "ai_rationale": "Pipe repair + pressure test · 96% temp match",
-      "contractor_id": "CON-004",
-      "contractor_name": "FlowFix Plumbing",
-      "contractor_rating": 4.9
-    }
-  ]
-}
-```
-
-**Fields actually used by the card**
+**Fields used by the card**
 
 | Field | Used for |
 | --- | --- |
-| `order_id` | card key, label, link to `/admin/work-orders/:id`, approve URL |
-| `created_by` | shows the "AI draft" badge when it equals `'ai'` |
-| `category` | shown after `order_id` |
+| `order_id` | card key, short 8-char label, decision URL, link to `/admin/work-orders/:id` |
 | `estimated_cost` | formatted as currency |
-| `issue_description` | card title |
-| `unit_number` | "Unit ..." line |
-| `ai_rationale` | AI rationale box (only if present) |
-| `contractor_name` / `contractor_rating` | contractor line |
-| `contractor_id` | "Approve dispatch" is disabled when it is missing |
-
-**Notes / mismatch**
-
-- The backend's `GET /admin/v1/work-orders` currently returns raw `WorkOrders` rows:
-  `order_id, ticket_id, unit_number, contractor_id, issue_description, estimated_cost,
-  approval_status, created_at` — it does **not** join contractor and does **not** include
-  `category`, `created_by`, `ai_rationale`, `contractor_name`, `contractor_rating`, and it
-  ignores the query filter. Until the backend adds these, the queue will show all orders and
-  the Approve button will be disabled (no `contractor_id` on rows lacking one,
-  and no contractor name/rating).
+| `issue_description` | card title (links to `/admin/work-orders`) |
+| `ticket_id` | short 8-char "Ticket …" line |
+| `contractor_id` | short 8-char contractor label; "Approve dispatch" is disabled when missing |
 
 ---
 
-### 3.6 POST `/admin/v1/work-orders/{order_id}/approve` — approve a draft dispatch
+### 3.6 POST `/admin/v1/work-orders/{order_id}/decision` — approve from the dashboard
 
-- **File:** `src/pages/admin/Overview.jsx:34` (`approve` handler, inside the confirmation
+- **File:** `src/pages/admin/Overview.jsx:35` (`approve` handler, inside the confirmation
   modal's "Confirm dispatch" button).
-- **Auth:** Bearer token.
-- **Purpose:** approve the AI-created work order so the contractor and tenant can be notified.
+- **Auth:** Bearer token, role `admin` or `manager` (same endpoint as section 3.13).
+- **Purpose:** approve the pending work order so the linked ticket moves to `in_progress` and
+  the paused agent thread resumes.
 
-**Path parameter**
+**Path parameter:** `order_id` = selected queue item's `order_id`.
 
-| Name | Value | Notes |
-| --- | --- | --- |
-| `order_id` | e.g. `WO-1042` | Taken from the selected queue item (`confirm.order_id`). |
-
-**Request body:** none sent by the frontend (`api(path, { method: 'POST' })` → no `body`).
-
-**Expected response** (200) — body is ignored; the page then closes the modal and calls
-`queue.reload()` and `stats.reload()`.
-
-Actual backend returns:
+**Request body**
 
 ```json
-{ "data": [] }
+{ "decision": "approved" }
 ```
+
+**Success behaviour:** closes the modal, then calls `queue.reload()` and `stats.reload()`.
 
 **Errors**
 
 | Status | When | Frontend shows |
 | --- | --- | --- |
 | 401 | Caller not authenticated | `detail` |
-| 409 | Work order is not awaiting approval | `detail` (e.g. "Work order is not awaiting approval") |
-| 422 | See caveat below | validation error message |
-
-**Caveat (important)**
-
-The backend `approve` route declares `payload: TicketUpdate` (required fields
-`ticket_id` and `status`), but the frontend sends **no body**. FastAPI will reject the call
-with **422 Unprocessable Entity** until either the frontend sends
-`{ status: "Dispatched" }` (the backend overwrites `ticket_id` with `order_id`) or the backend
-makes the payload optional. Also note the route expects `status` to be one of
-`"Triage" | "Awaiting approval" | "Dispatched" | "Completed"`.
+| 403 | Caller is not admin/manager | `detail` |
+| 404 | Unknown `order_id` | `detail` |
+| 409 | Work order is not awaiting approval | `detail` |
+| 422 | Invalid body | validation error message |
 
 ---
 
-### 3.7 POST `/tenant/v1/report-issue` — submit a maintenance request
+### 3.7 POST `/user/v1/tickets` — submit a maintenance request
 
 - **File:** `src/pages/user/ReportIssue.jsx:26` (`submit` handler).
-- **Auth:** Bearer token (tenant).
-- **Purpose:** create a ticket for the signed-in resident's unit.
+- **Auth:** Bearer token (resident account).
+- **Backend:** `POST /user/v1/tickets` in `server/src/server/routers/user.py`, backed by
+  `TicketRepository.create`. The signed-in user is resolved through `get_current_user` (which
+  uses `UserRepository`), and the user's tenant record is looked up with
+  `TenantRepository.get_by_user_id`.
+- **Purpose:** create a ticket for the signed-in resident.
 
 **Request body**
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `category` | string | yes | Sent lowercased: `plumbing`, `hvac`, or `electrical` (UI buttons: Plumbing / HVAC / Electrical). Must match the backend `Literal`. |
-| `urgency` | string | yes | Sent lowercased: `standard` or `urgent`. |
+| `category` | string | yes | Sent lowercased: `plumbing`, `hvac`, or `electrical` (UI buttons: Plumbing / HVAC / Electrical). |
+| `urgency` | string | no | Sent lowercased: `low`, `medium`, `high`, or `emergency` (UI buttons: Low / Medium / High / Emergency; defaults to `medium`). |
 | `issue_description` | string | yes | Trimmed. Frontend blocks empty; backend requires 5–2000 chars. |
 
 ```json
 {
   "category": "plumbing",
-  "urgency": "standard",
+  "urgency": "medium",
   "issue_description": "Water collects around the sink when I turn it on."
 }
 ```
 
-**Expected response** (200)
-
-The frontend reads `res?.data ?? res` into `created` and uses **`created?.order_id`** in the
-success card (so it can show the ticket reference).
-
-Actual backend returns:
+**Expected response** (201)
 
 ```json
-{ "data": "b1f2c3d4-...-uuid" }
+{
+  "data": {
+    "ticket_id": "b1f2c3d4-...",
+    "user_id": "1a2b3c4d-...",
+    "tenant_id": "9e8f7a6b-...",
+    "category": "plumbing",
+    "urgency": "medium",
+    "issue_description": "Water collects around the sink when I turn it on.",
+    "status": "open",
+    "repair_date": null,
+    "created_at": "2026-12-27T10:15:00Z",
+    "updated_at": "2026-12-27T10:15:00Z"
+  }
+}
 ```
 
-**Mismatch**
-
-The backend returns the ticket UUID as a bare string under `data` (no `order_id` key), so
-`created.order_id` is `undefined` and the success card shows no reference number. Either the
-backend should return `{ "data": { "order_id": ticket_id } }` or the page should display
-`created` directly.
+The success card shows the first 8 characters of `data.ticket_id` (uppercased) as the
+reference, then links to `/app/tickets`.
 
 **Errors**
 
 | Status | When | Message |
 | --- | --- | --- |
+| 400 | The account has no linked tenant record | "No tenant record is linked to your account" |
 | 401 | Missing/expired token | redirects to login + throws |
 | 422 | Invalid category/urgency or description too short/long | formatted Pydantic errors |
 
 **Success behaviour:** sets `done = true` and shows the "Request received." card with a
 "Track this request" button linking to `/app/tickets`.
 
+**Background triage:** after the response is sent, the backend runs the triage agent for the
+new ticket. If the agent proposes a work order (and the contractor and cost pass validation),
+a `WorkOrders` row is saved with `approval_status = "pending_approval"` and appears in the
+admin Work orders page for a human decision. A ticket that already has an active work order is
+not processed again. Failures are logged only and never fail the ticket request. The agent
+model is configured by `AGENT_MODEL` in `server/.env` (default `groq:openai/gpt-oss-20b`
+with `GROQ_API_KEY`). A ticket whose triage failed can be re-run by an admin/manager with
+`POST /admin/v1/tickets/{ticket_id}/triage`.
+
 ---
 
-### 3.8 GET `/tenant/v1/my-tickets` — resident's active tickets
+### 3.8 GET `/user/v1/tickets` — resident's tickets
 
-- **File:** `src/pages/user/MyTickets.jsx:12` via `useApi('/tenant/v1/my-tickets')`.
-- **Auth:** Bearer token (tenant).
-- **Purpose:** list the resident's tickets with a 4-step status tracker
-  (Submitted → Triage → Dispatched → Completed).
+- **File:** `src/pages/user/MyTickets.jsx:14` via `useApi('/user/v1/tickets')`.
+- **Auth:** Bearer token (resident account).
+- **Backend:** `GET /user/v1/tickets` in `server/src/server/routers/user.py`, backed by
+  `TicketRepository.get_by_user_id` (newest first).
+- **Purpose:** list the signed-in resident's tickets with a 4-step status tracker
+  (Submitted → In progress → Resolved → Closed).
 
-**Request data:** none — backend filters by the authenticated user's `user_id`.
+**Request data:** none — the backend filters by the authenticated user's `user_id`.
 
 **Expected response** (200)
 
@@ -394,13 +371,16 @@ backend should return `{ "data": { "order_id": ticket_id } }` or the page should
 {
   "data": [
     {
-      "order_id": "WO-1042",
-      "status": "pending_approval",
+      "ticket_id": "b1f2c3d4-...",
+      "user_id": "1a2b3c4d-...",
+      "tenant_id": "9e8f7a6b-...",
       "category": "Plumbing",
+      "urgency": "low",
       "issue_description": "Kitchen sink leak worsening",
+      "status": "open",
+      "repair_date": null,
       "created_at": "2026-12-26T09:42:00Z",
-      "visit_window": "Today, 2:00–4:00 PM",
-      "contractor_name": "FlowFix Plumbing"
+      "updated_at": "2026-12-26T09:42:00Z"
     }
   ]
 }
@@ -410,34 +390,30 @@ backend should return `{ "data": { "order_id": ticket_id } }` or the page should
 
 | Field | Used for |
 | --- | --- |
-| `order_id` | card key and label |
-| `status` | mapped to a step index and a badge label |
-| `category` | shown next to the id |
+| `ticket_id` | card key and 8-char reference label |
+| `status` | step index + badge label/tone (see table below) |
+| `category` | shown next to the reference (capitalized via CSS) |
+| `urgency` | shown next to category (capitalized via CSS) |
 | `issue_description` | card title |
 | `created_at` | "Submitted <local date>" — must be parseable by `new Date()` |
-| `visit_window` | scheduled-visit banner (if present); otherwise "Your property manager is reviewing the repair." |
-| `contractor_name` | shown with the visit window |
+| `repair_date` | "Repair scheduled: <local date>" banner when present; otherwise "Your property manager is reviewing the repair." |
 
 **Status mapping in the page**
 
-| Backend status | Step index | Badge label |
-| --- | --- | --- |
-| `pending_approval` | 1 | Awaiting approval |
-| `rejected` | 1 | Under review |
-| `approved` | 2 | Scheduled |
-| `dispatched` | 2 | Dispatched |
-| `completed` | 3 | Completed |
-| anything else | 1 (default) | raw status string |
+| Backend status | Step index | Badge label | Badge tone |
+| --- | --- | --- | --- |
+| `open` | 0 | Open | amber |
+| `in_progress` | 1 | In progress | indigo |
+| `resolved` | 2 | Resolved | emerald |
+| `closed` | 3 | Closed | zinc |
+| `cancelled` | tracker hidden | Cancelled | rose |
 
-**Notes / mismatch**
+**Notes**
 
-- Backend `GET /tenant/v1/my-tickets` currently returns raw `TicketsLogs` rows, whose
-  key is **`ticket_id`** (not `order_id`) and whose default status is `"Triage"` (not in the
-  frontend mapping, so it falls back to step 1 and shows the raw label "Triage"). Fields
-  `visit_window` and `contractor_name` exist on the ticket model but are not populated
-  until dispatch. Update one side so the keys/status values line up.
+- Cancelled tickets hide the step tracker and show a cancellation notice instead.
 - Loading / error / empty states are handled in the page.
 
+---
 ---
 
 ### 3.9 GET `/admin/v1/register-requests` — access-request list
@@ -564,6 +540,158 @@ Loading, error, and empty states are handled in the page.
 
 ---
 
+### 3.12 GET `/admin/v1/work-orders` — work orders list
+
+- **File:** `src/pages/admin/WorkOrders.jsx:33` via `useApi` (admin page "Work orders",
+  route `/admin/work-orders`).
+- **Auth:** Bearer token.
+- **Backend:** `GET /admin/v1/work-orders` in `server/src/server/routers/admin.py`, backed by
+  `WorkOrderRepository.get_all()` (newest first).
+
+**Request data:** none. Status tabs and the search box filter client-side.
+
+**Expected response** (200)
+
+```json
+{
+  "data": [
+    {
+      "order_id": "0f7c2e1a-...",
+      "ticket_id": "9b4d...",
+      "tenant_id": "1a2b...",
+      "contractor_id": "c0a8..." ,
+      "issue_description": "Kitchen sink leak worsening",
+      "estimated_cost": 680.0,
+      "approval_status": "pending_approval",
+      "approval_note": null,
+      "created_at": "2026-12-27T10:15:00Z",
+      "updated_at": "2026-12-27T10:15:00Z"
+    }
+  ]
+}
+```
+
+| Field | Used for |
+| --- | --- |
+| `order_id` | React key, short 8-char reference, search |
+| `issue_description` | row title, search |
+| `estimated_cost` | Estimate column (2-decimal currency) |
+| `approval_status` | Status badge, tab filter, and whether Approve/Reject buttons show |
+| `approval_note` | Decision note under the status badge (when present) |
+| `contractor_id` | Contractor column (short id, or "Unassigned" when null) |
+| `created_at` | Created column (local date/time) |
+| `ticket_id`, `tenant_id`, `updated_at` | returned but not displayed yet |
+
+**Status values and labels**
+
+| `approval_status` | Badge label | Tone |
+| --- | --- | --- |
+| `pending_approval` | Pending approval | amber |
+| `approved` | Approved | indigo |
+| `dispatched` | Dispatched | indigo |
+| `rejected` | Rejected | rose |
+| `completed` | Completed | emerald |
+| `cancelled` | Cancelled | zinc |
+
+**Notes**
+
+- Rows with `approval_status = "pending_approval"` show **Approve** and **Reject** buttons in
+  the Actions column. Approve sends the decision immediately; Reject opens a modal for an
+  optional note. Both call the decision endpoint (section 3.13) and reload the list.
+- Clicking an issue/order opens that work order's detail page (`/admin/work-orders/:id`,
+  section 3.14). The Overview approval queue card title and **Review** button link there too.
+- Loading, error, and empty ("No matching work orders…") states are handled.
+
+---
+
+### 3.13 POST `/admin/v1/work-orders/{order_id}/decision` — approve or reject a work order
+
+- **File:** `src/pages/admin/WorkOrders.jsx:50` (`decide` handler).
+- **Auth:** Bearer token, role `admin` or `manager`.
+- **Backend:** `POST /admin/v1/work-orders/{order_id}/decision` in
+  `server/src/server/routers/admin.py`, backed by `WorkOrderRepository.get_by_order_id` and
+  `WorkOrderRepository.set_approval_status`.
+
+**Request body**
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `decision` | string | yes | `approved` or `rejected` |
+| `note` | string | no | Optional reason, max 1000 chars; shown under the status badge |
+
+```json
+{ "decision": "rejected", "note": "Use in-house crew" }
+```
+
+**Expected response** (200)
+
+```json
+{
+  "data": {
+    "order_id": "0f7c2e1a-...",
+    "ticket_id": "9b4d...",
+    "tenant_id": "1a2b...",
+    "contractor_id": "c0a8...",
+    "issue_description": "Kitchen sink leak worsening",
+    "estimated_cost": 680.0,
+    "approval_status": "approved",
+    "approval_note": "go ahead",
+    "created_at": "2026-12-27T10:15:00Z",
+    "updated_at": "2026-12-27T12:00:00Z"
+  }
+}
+```
+
+**Errors**
+
+| Status | When | Detail |
+| --- | --- | --- |
+| 401 | Missing/expired token | authentication error |
+| 403 | Caller is not admin/manager | permission error |
+| 404 | Unknown `order_id` | "Work order not found" |
+| 409 | Work order is not `pending_approval` | "Work order has already been decided" |
+| 422 | Invalid decision value or note too long | validation errors |
+
+**Behaviour**
+
+- Approving sets `approval_status = "approved"` and moves the linked ticket from `open` to
+  `in_progress`. Rejecting sets `approval_status = "rejected"` and leaves the ticket open.
+- If the order was created by the triage agent, the paused agent thread is resumed in the
+  background with the approve/reject decision so the draft tool runs only after approval.
+- The resident sees the result in `MyTickets` (status badge / tracker).
+
+---
+
+### 3.14 GET `/admin/v1/work-orders/{order_id}` — work order detail
+
+- **File:** `src/pages/admin/WorkOrderDetail.jsx:35` via `useApi` (route
+  `/admin/work-orders/:id`, reached from Overview queue cards and the Work orders table).
+- **Auth:** Bearer token (backend read endpoint has no role guard). The page also calls
+  `GET /admin/v1/contractors` (`WorkOrderDetail.jsx:37`) to resolve the contractor's name,
+  trade, rating and email.
+- **Backend:** `GET /admin/v1/work-orders/{order_id}` in
+  `server/src/server/routers/admin.py`.
+
+**Expected response** (200)
+
+```json
+{ "data": { "order_id": "...", "ticket_id": "...", "tenant_id": "...", "contractor_id": "...", "issue_description": "...", "estimated_cost": 680.0, "approval_status": "pending_approval", "approval_note": null, "created_at": "...", "updated_at": "..." } }
+```
+
+**Errors:** 404 when `order_id` is unknown ("Work order not found"); 422 for a non-UUID id.
+
+**Page behaviour**
+
+- Shows the issue description, decision note (when present), status badge, estimated cost,
+  contractor (vendor name/trade/rating/email when found), order/ticket/tenant ids, and
+  created/updated timestamps.
+- For `pending_approval` orders it shows **Approve dispatch** and **Reject** buttons. Approve
+  posts the decision immediately; Reject opens a modal for an optional reason. Both call
+  `POST /admin/v1/work-orders/{order_id}/decision` (section 3.13) and reload the detail.
+- Loading, error ("Couldn't load work order: …"), and not-found states are handled.
+
+---
+
 ## 4. Pages that do NOT call the API (mock data)
 
 These pages render from `src/data/mock.js` and make no network requests. If you are wiring up
@@ -571,8 +699,6 @@ new endpoints, these are the candidates:
 
 | Page | File | Data source |
 | --- | --- | --- |
-| Admin → Work orders list | `src/pages/admin/WorkOrders.jsx` | `workOrders` mock |
-| Admin → Work order detail + approve/override/chat | `src/pages/admin/WorkOrderDetail.jsx` | `workOrders`, `contractors` mock; local state only |
 | Admin → Properties | `src/pages/admin/Properties.jsx` | `properties` mock |
 | Admin → Reports | `src/pages/admin/Reports.jsx` | `weekly`, `spend` mock |
 | Tenant → Account | `src/pages/user/Account.jsx` | local state only (Save does nothing persistent) |
@@ -589,13 +715,14 @@ Useful when extending the app (all in `server/src/server/app/routes/`):
 | --- | --- | --- |
 | GET | `/admin/v1/register-request/{request_id}` | one registration request (not used; the page only lists all) |
 | GET | `/auth/v1/admin/dashboard` | admin-only permission check |
-| POST | `/agent/v1/chat` | **AI agent chat.** Body: `{ thread_id, query }`. Returns `{ status: "paused", thread_id, proposal, errors }` when a work-order draft awaits approval, or `{ status: "completed", reply }` |
-| POST | `/agent/v1/resume` | **approve/reject an AI proposal.** Body: `{ thread_id, decision: "approve"|"reject" }`. On approve, writes the `WorkOrders` row and returns `{ status, decision, order_id, reply }` (or `paused` with a new proposal) |
 | GET | `/health`, `/human_in_loop` | health stubs |
+| POST | `/admin/v1/tickets/{ticket_id}/triage` | re-run background triage for a ticket (admin/manager); returns 202 with `{ data: { ticket_id, status: "scheduled" } }` |
 
-The `/agent/v1/*` endpoints require the caller to hold `WORKORDER_MANAGE` (chat) /
-`DISPATCH_APPROVE` (resume) permissions and use a JWT; the frontend does not have any UI for
-them yet (the "agent" folder this README lives in is a natural place to document/build that).
+**AI triage workflow:** there is no separate agent endpoint. `POST /user/v1/tickets` triggers
+the triage agent in the background (`server/src/server/automation/service.py`), which uses the
+MCP tools in `server/src/server/automation/mcp_server/` and pauses for human approval. The
+draft becomes a `pending_approval` work order, decided via the admin decision endpoint
+(section 3.13).
 
 ---
 
@@ -603,9 +730,5 @@ them yet (the "agent" folder this README lives in is a natural place to document
 
 | Endpoint | Issue |
 | --- | --- |
-| `POST /admin/v1/work-orders/{id}/approve` | Frontend sends no body, backend requires `TicketUpdate` (`status` required) → 422. |
-| `GET /admin/v1/overview/stats` | Backend returns hard-coded stub numbers. |
-| `GET /admin/v1/work-orders` | Frontend ignores filter; backend ignores `approval_status`, returns raw rows without contractor/category/AI fields. |
-| `POST /tenant/v1/report-issue` | Frontend reads `created.order_id`; backend returns bare ticket id string under `data`. |
-| `GET /tenant/v1/my-tickets` | Frontend expects `order_id` + lower-case statuses; backend returns `ticket_id` + "Triage" etc. |
+| `PATCH /admin/v1/register-request/disposition` | Called by `AccessRequests.jsx`; endpoint does not exist in the backend (404). |
 | Auth context | `can()` referenced by `Can.jsx` / `ProtectedRoute.jsx` but not provided by `AuthContext`. |
